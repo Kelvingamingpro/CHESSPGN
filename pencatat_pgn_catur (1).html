@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Pencatat PGN Catur</title>
+    <!-- Chess.js 0.10.3 untuk validasi aturan catur lengkap dan notasi SAN standar -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+    <style>
+        /* =========================================================
+         * GAYA WEB SEDERHANA & RAMAH TABLET (POLOS, NETRAL, BERSIH)
+         * ========================================================= */
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+            color: #222222;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            line-height: 1.4;
+            overflow-x: hidden;
+            min-height: 100vh;
+            min-height: 100dvh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Header ringkas */
+        .site-header {
+            border-bottom: 1px solid #cccccc;
+            background-color: #f5f5f5;
+            padding: 8px 14px;
+        }
+        .site-header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .site-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: bold;
+            color: #222222;
+        }
+        .site-subtitle {
+            margin: 0;
+            font-size: 12px;
+            color: #555555;
+        }
+
+        /* Banner error CDN */
+        .cdn-error {
+            background-color: #fff2f2;
+            border: 1px solid #b00000;
+            color: #800000;
+            padding: 12px 16px;
+            margin: 16px auto;
+            max-width: 600px;
+            font-size: 14px;
+        }
+
+        /* Kontainer utama */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 12px;
+        }
+
+        /* Tombol polos ramah sentuh (minimal 44px) */
+        .btn {
+            background-color: #ffffff;
+            color: #222222;
+            border: 1px solid #888888;
+            padding: 8px 12px;
+            min-height: 44px;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            font-weight: normal;
+            cursor: pointer;
+            border-radius: 2px;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .btn:hover:not(:disabled) {
+            background-color: #eeeeee;
+        }
+        .btn:active:not(:disabled) {
+            background-color: #e0e0e0;
+        }
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .btn-dark {
+            background-color: #222222;
+            color: #ffffff;
+            border: 1px solid #222222;
+        }
+        .btn-dark:hover:not(:disabled) {
+            background-color: #3a3a3a;
+        }
+        .btn-dark:active:not(:disabled) {
+            background-color: #000000;
+        }
+        .btn-start {
+            min-height: 48px;
+            font-size: 15px;
+            font-weight: bold;
+        }
+        .btn-sm {
+            padding: 6px 10px;
+            min-height: 40px;
+            font-size: 12px;
+        }
+
+        /* Input & Form (font-size 16px, tinggi min 44px agar tidak auto-zoom) */
+        .form-wrapper {
+            max-width: 520px;
+            margin: 16px auto;
+            background-color: #f5f5f5;
+            border: 1px solid #cccccc;
+            padding: 18px 20px;
+        }
+        .form-title {
+            margin: 0 0 14px 0;
+            font-size: 17px;
+            font-weight: bold;
+            border-bottom: 1px solid #cccccc;
+            padding-bottom: 8px;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .form-control {
+            width: 100%;
+            min-height: 44px;
+            padding: 8px 10px;
+            border: 1px solid #999999;
+            background-color: #ffffff;
+            color: #222222;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            border-radius: 2px;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #222222;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        @media (max-width: 480px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        .error-text {
+            color: #b00000;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        /* Tata letak Workspace: Portrait (tumpuk vertikal) */
+        .workspace-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+        .board-column {
+            width: min(94vw, 560px, 58dvh);
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .panel-column {
+            width: min(94vw, 560px);
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Tata letak Workspace: Landscape Tablet (2 kolom berdampingan pas 1 layar) */
+        @media (min-width: 820px) {
+            .container {
+                padding: 8px 12px;
+            }
+            .workspace-grid {
+                flex-direction: row;
+                align-items: flex-start;
+                justify-content: center;
+                gap: 14px;
+            }
+            .board-column {
+                width: min(calc(100vh - 108px), 56vw, 640px);
+                width: min(calc(100dvh - 108px), 56vw, 640px);
+                flex-shrink: 0;
+            }
+            .panel-column {
+                width: auto;
+                flex: 1;
+                min-width: 310px;
+                max-width: 440px;
+                max-height: calc(100vh - 68px);
+                max-height: calc(100dvh - 68px);
+                overflow-y: auto;
+                padding-right: 2px;
+            }
+        }
+
+        /* Bar utilitas di atas papan */
+        .board-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .wakelock-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #222222;
+            padding: 4px 8px;
+            min-height: 40px;
+            border: 1px solid #cccccc;
+            background-color: #f5f5f5;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .wakelock-label input {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+        }
+
+        /* Bar nama pemain di atas & bawah papan */
+        .player-bar {
+            background-color: #f5f5f5;
+            border: 1px solid #cccccc;
+            padding: 4px 10px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            min-height: 30px;
+        }
+        .player-name {
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .player-side {
+            font-size: 12px;
+            color: #555555;
+            flex-shrink: 0;
+        }
+
+        /* Papan catur klasik netral (tanpa scroll sentuh) */
+        .chess-board {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border: 1px solid #666666;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .square {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        /* Warna papan netral polos */
+        .sq-light {
+            background-color: #f0f0ea;
+        }
+        .sq-dark {
+            background-color: #b9c0c7;
+        }
+        /* Shading sangat halus langkah terakhir */
+        .sq-light.last-move {
+            background-color: #e4e4cc;
+        }
+        .sq-dark.last-move {
+            background-color: #adb8ab;
+        }
+        /* Highlight tipis bidak dipilih */
+        .square.selected::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 3px solid #222222;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .coord-rank {
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            pointer-events: none;
+            line-height: 1;
+        }
+        .coord-file {
+            position: absolute;
+            bottom: 2px;
+            right: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            pointer-events: none;
+            line-height: 1;
+        }
+        .sq-light .coord-rank, .sq-light .coord-file { color: #5f666d; }
+        .sq-dark .coord-rank, .sq-dark .coord-file { color: #f0f0ea; }
+
+        .piece-wrap {
+            width: 88%;
+            height: 88%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .piece-wrap.dragging-origin {
+            opacity: 0.25;
+        }
+        .piece-svg {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Bayangan bidak saat diseret dengan jari / pointer */
+        #drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Kotak panel kanan */
+        .panel-box {
+            background-color: #f5f5f5;
+            border: 1px solid #cccccc;
+            padding: 10px;
+        }
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+        .status-note {
+            font-size: 12px;
+            color: #b00000;
+            min-height: 16px;
+        }
+        .return-latest-bar {
+            margin-top: 6px;
+        }
+
+        /* Grid 2x2 Tombol Hasil Cepat */
+        .section-heading {
+            margin: 0 0 8px 0;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .result-btn {
+            min-height: 46px;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 6px 8px;
+        }
+        .result-btn.active {
+            background-color: #222222;
+            color: #ffffff;
+            border: 2px solid #000000;
+        }
+
+        /* Tabel Lembar Skor & Navigasi */
+        .scoresheet-scroll {
+            border: 1px solid #cccccc;
+            background-color: #ffffff;
+            max-height: 190px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .scoresheet-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .scoresheet-table thead th {
+            position: sticky;
+            top: 0;
+            background-color: #f5f5f5;
+            border-bottom: 1px solid #cccccc;
+            text-align: left;
+            padding: 6px 8px;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .scoresheet-table tbody td {
+            border-bottom: 1px solid #e5e5e5;
+            padding: 2px 6px;
+        }
+        .move-link {
+            cursor: pointer;
+            padding: 6px 8px;
+            display: inline-block;
+            border-radius: 2px;
+            min-width: 52px;
+            touch-action: manipulation;
+        }
+        .move-link:hover {
+            background-color: #e5e5e5;
+        }
+        .move-link.active-ply {
+            background-color: #222222;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        /* Tombol navigasi besar |< < > >| */
+        .nav-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .nav-btn {
+            min-height: 44px;
+            font-family: monospace;
+            font-size: 15px;
+            font-weight: bold;
+        }
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        /* Area PGN */
+        .pgn-textarea {
+            width: 100%;
+            min-height: 125px;
+            padding: 8px;
+            border: 1px solid #999999;
+            background-color: #ffffff;
+            color: #222222;
+            font-family: monospace;
+            font-size: 12px;
+            line-height: 1.45;
+            resize: vertical;
+        }
+        .pgn-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        /* Modal Promosi Pion & Partai Baru */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 200;
+        }
+        .modal-box {
+            background-color: #ffffff;
+            border: 1px solid #666666;
+            padding: 16px;
+            max-width: 340px;
+            width: 100%;
+        }
+        .modal-title {
+            margin: 0 0 8px 0;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .promo-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .promo-btn {
+            min-width: 68px;
+            min-height: 68px;
+            padding: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .meta-summary {
+            font-size: 11px;
+            color: #555555;
+            margin-top: 2px;
+            word-break: break-word;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HEADER RINGKAS ==================== -->
+    <header class="site-header">
+        <div class="site-header-inner">
+            <h1 class="site-title">Pencatat PGN Catur</h1>
+            <p class="site-subtitle">Lembar skor digital manual tanpa engine</p>
+        </div>
+    </header>
+
+    <!-- Pesan error jika CDN chess.js gagal dimuat -->
+    <div id="cdn-error-banner" class="cdn-error hidden">
+        <strong>Gagal memuat pustaka chess.js.</strong> Pastikan perangkat tablet terhubung ke internet lalu muat ulang halaman ini.
+    </div>
+
+    <main id="app-main" class="container">
+
+        <!-- ==================== HALAMAN 1: FORMULIR SEVEN TAG ROSTER ==================== -->
+        <section id="page-form" class="form-wrapper">
+            <h2 class="form-title">Data Partai (Seven Tag Roster)</h2>
+
+            <form id="roster-form" novalidate>
+                <div class="form-group">
+                    <label for="tag-event">Event</label>
+                    <input type="text" id="tag-event" class="form-control" value="Club Match" placeholder="Club Match">
+                    <div id="err-event" class="error-text hidden"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="tag-site">Site</label>
+                    <input type="text" id="tag-site" class="form-control" value="Surabaya, East Java IDN" placeholder="Surabaya, East Java IDN">
+                    <div id="err-site" class="error-text hidden"></div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tag-date">Date (YYYY.MM.DD)</label>
+                        <input type="text" id="tag-date" class="form-control" value="2026.12.26" placeholder="2026.12.26">
+                        <div id="err-date" class="error-text hidden"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tag-round">Round</label>
+                        <input type="text" id="tag-round" class="form-control" value="1" placeholder="1">
+                        <div id="err-round" class="error-text hidden"></div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tag-white">White / Putih</label>
+                        <input type="text" id="tag-white" class="form-control" placeholder="Player A">
+                        <div id="err-white" class="error-text hidden"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tag-black">Black / Hitam</label>
+                        <input type="text" id="tag-black" class="form-control" placeholder="Player B">
+                        <div id="err-black" class="error-text hidden"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="tag-result">Result / Hasil</label>
+                    <select id="tag-result" class="form-control">
+                        <option value="*">* (Berlangsung)</option>
+                        <option value="1-0">1-0 (Putih Menang)</option>
+                        <option value="0-1">0-1 (Hitam Menang)</option>
+                        <option value="1/2-1/2">1/2-1/2 (Remis)</option>
+                    </select>
+                    <div id="err-result" class="error-text hidden"></div>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:16px;">
+                    <button type="button" id="btn-cancel-edit" class="btn hidden" onclick="cancelEditRoster()">Batal</button>
+                    <button type="submit" class="btn btn-dark btn-start" style="flex:1;">Mulai Mencatat Partai</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ==================== HALAMAN 2: WORKSPACE TABLET ==================== -->
+        <section id="page-workspace" class="hidden">
+            <div class="workspace-grid">
+
+                <!-- KOLOM KIRI: UTILITAS, PEMAIN & PAPAN -->
+                <div class="board-column">
+                    <div class="board-toolbar">
+                        <button type="button" class="btn btn-sm" onclick="openEditRoster()">Edit Info Partai</button>
+                        <button type="button" class="btn btn-sm" onclick="flipBoard()">Balik Papan</button>
+                        <button type="button" id="btn-fullscreen" class="btn btn-sm" onclick="toggleFullscreen()">Layar Penuh</button>
+                        <label id="wakelock-container" class="wakelock-label hidden">
+                            <input type="checkbox" id="chk-wakelock" onchange="toggleWakeLock(this.checked)">
+                            <span>Layar Tetap Menyala</span>
+                        </label>
+                    </div>
+
+                    <div class="player-bar">
+                        <span id="player-top-name" class="player-name">Player B</span>
+                        <span id="player-top-side" class="player-side">Hitam</span>
+                    </div>
+
+                    <!-- Papan Catur 8x8 -->
+                    <div id="board" class="chess-board"></div>
+
+                    <div class="player-bar">
+                        <span id="player-bottom-name" class="player-name">Player A</span>
+                        <span id="player-bottom-side" class="player-side">Putih</span>
+                    </div>
+                </div>
+
+                <!-- KOLOM KANAN: STATUS, HASIL CEPAT, LEMBAR SKOR & PGN -->
+                <div class="panel-column">
+
+                    <!-- Status Giliran & Info Ringkas -->
+                    <div class="panel-box">
+                        <div class="status-header">
+                            <span id="status-turn"><strong>Giliran: Putih</strong></span>
+                            <span id="status-result-badge"><strong>Hasil: *</strong></span>
+                        </div>
+                        <div id="info-meta" class="meta-summary">Club Match | Surabaya, East Java IDN | 2026.12.26 | Babak 1</div>
+                        <div id="board-message" class="status-note"></div>
+                        <div id="return-latest-bar" class="return-latest-bar hidden">
+                            <button type="button" class="btn btn-dark" style="width:100%;" onclick="goToPly(moveHistory.length)">Kembali ke Langkah Terakhir</button>
+                        </div>
+                    </div>
+
+                    <!-- 4 Tombol Hasil Cepat (Grid 2x2) -->
+                    <div class="panel-box">
+                        <h3 class="section-heading">Hasil Partai</h3>
+                        <div class="result-grid">
+                            <button type="button" id="res-btn-white" class="btn result-btn" onclick="setGameResult('1-0')">Putih Menang (1-0)</button>
+                            <button type="button" id="res-btn-black" class="btn result-btn" onclick="setGameResult('0-1')">Hitam Menang (0-1)</button>
+                            <button type="button" id="res-btn-draw" class="btn result-btn" onclick="setGameResult('1/2-1/2')">Remis (1/2-1/2)</button>
+                            <button type="button" id="res-btn-ongoing" class="btn result-btn" onclick="setGameResult('*')">Berlangsung (*)</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Lembar Skor & Navigasi -->
+                    <div class="panel-box">
+                        <h3 class="section-heading">Lembar Skor</h3>
+                        <div id="scoresheet-scroll" class="scoresheet-scroll">
+                            <table class="scoresheet-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 44px;">No.</th>
+                                        <th>Putih</th>
+                                        <th>Hitam</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="scoresheet-body">
+                                    <tr>
+                                        <td colspan="3" style="text-align:center; padding:14px; color:#666666; font-family:Arial,sans-serif;">Belum ada langkah.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="nav-row">
+                            <button type="button" id="nav-first" class="btn nav-btn" onclick="goToPly(0)" title="Awal">|&lt;</button>
+                            <button type="button" id="nav-prev" class="btn nav-btn" onclick="goToPly(viewPly - 1)" title="Mundur">&lt;</button>
+                            <button type="button" id="nav-next" class="btn nav-btn" onclick="goToPly(viewPly + 1)" title="Maju">&gt;</button>
+                            <button type="button" id="nav-last" class="btn nav-btn" onclick="goToPly(moveHistory.length)" title="Terbaru">&gt;|</button>
+                        </div>
+
+                        <div class="action-row">
+                            <button type="button" id="btn-undo" class="btn" onclick="undoLastMove()">Hapus Langkah</button>
+                            <button type="button" class="btn" onclick="openNewGameModal()">Partai Baru</button>
+                        </div>
+                    </div>
+
+                    <!-- Pratinjau PGN & Ekspor -->
+                    <div class="panel-box">
+                        <h3 class="section-heading">Teks PGN (Akurat)</h3>
+                        <textarea id="pgn-output" class="pgn-textarea" readonly spellcheck="false"></textarea>
+                        <div class="pgn-actions">
+                            <button type="button" id="btn-copy-pgn" class="btn btn-dark" onclick="copyPGN()">Salin PGN</button>
+                            <button type="button" class="btn" onclick="downloadPGN()">Unduh .pgn</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bayangan bidak saat diseret dengan Pointer Events -->
+    <div id="drag-ghost" class="hidden"></div>
+
+    <!-- ==================== MODAL PROMOSI PION ==================== -->
+    <div id="promotion-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 class="modal-title">Promosi Pion</h3>
+            <p style="margin:0; font-size:13px; color:#555555;">Pilih bidak pengganti:</p>
+            <div id="promotion-choices" class="promo-grid"></div>
+            <button type="button" class="btn" style="width:100%;" onclick="cancelPromotion()">Batal</button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI PARTAI BARU ==================== -->
+    <div id="newgame-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 class="modal-title">Mulai Partai Baru?</h3>
+            <p style="margin:0 0 14px 0; font-size:13px; color:#444444;">Semua langkah dan data partai saat ini akan dihapus dari layar dan penyimpanan lokal.</p>
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="btn" style="flex:1;" onclick="closeNewGameModal()">Batal</button>
+                <button type="button" class="btn btn-dark" style="flex:1;" onclick="confirmNewGame()">Ya, Mulai Baru</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+         * VEKTOR SVG BIDAK CATUR STAUNTON (K, Q, R, B, N, P - Putih & Hitam)
+         * ===================================================================== */
+        const PIECE_SVGS = {
+            wK: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0M11.5 37c5.5-3 15.5-3 21 0"/></g></svg>`,
+            wQ: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
+            wR: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
+            wB: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
+            wN: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#fff"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.99-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.99 2.5-3c1 0 1 3 1 3" fill="#fff"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0zM14.93 15.77a.5 1.5 30 1 1-.87-.5.5 1.5 30 1 1 .87.5z" fill="#000"/></g></svg>`,
+            wP: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+            bK: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#1a1a1a" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#1a1a1a"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9" stroke="#ececec"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#ececec"/></g></svg>`,
+            bQ: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#1a1a1a"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" fill="#1a1a1a" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" fill="#1a1a1a" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0m-21.5 2.5h20m-21 3a35 35 1 0 0 22 0m-23 3a35 35 1 0 0 24 0" fill="none" stroke="#ececec"/></g></svg>`,
+            bR: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" fill="#1a1a1a" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" fill="#1a1a1a" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" fill="#1a1a1a" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#ececec" stroke-width="1" stroke-linejoin="miter"/></g></svg>`,
+            bB: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#1a1a1a" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#ececec" stroke-linejoin="miter"/></g></svg>`,
+            bN: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#1a1a1a"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.99-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.99 2.5-3c1 0 1 3 1 3" fill="#1a1a1a"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0zM14.93 15.77a.5 1.5 30 1 1-.87-.5.5 1.5 30 1 1 .87.5z" fill="#ececec" stroke="#ececec"/><path d="M24.55 10.4l-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34-2.37-4.49-5.79-6.64-9.19-7.16l-.51-.1z" fill="#ececec" stroke="none"/></g></svg>`,
+            bP: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#1a1a1a" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`
+        };
+
+        const STORAGE_KEY = 'pencatat_pgn_catur_tablet_v1';
+
+        /* Cek apakah chess.js berhasil dimuat dari CDN */
+        if (typeof Chess === 'undefined') {
+            document.getElementById('cdn-error-banner').classList.remove('hidden');
+            document.getElementById('app-main').classList.add('hidden');
+            throw new Error('chess.js gagal dimuat dari CDN.');
+        }
+
+        /* =====================================================================
+         * STATE APLIKASI
+         * ===================================================================== */
+        const liveGame = new Chess();
+        let moveHistory = [];
+        let viewPly = 0;
+        let isFlipped = false;
+        let selectedSquare = null;
+        let pendingPromotion = null;
+        let rosterSubmitted = false;
+        let wakeLockSentinel = null;
+
+        /* State Pointer Events (Tap-to-Move & Touch Drag-and-Drop) */
+        const pointerState = {
+            active: false,
+            pointerId: null,
+            fromSq: null,
+            startX: 0,
+            startY: 0,
+            isDragging: false,
+            pieceKey: null
+        };
+
+        function getTodayFormatted() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}.${m}.${day}`;
+        }
+
+        let metadata = {
+            Event: 'Club Match',
+            Site: 'Surabaya, East Java IDN',
+            Date: getTodayFormatted(),
+            Round: '1',
+            White: '',
+            Black: '',
+            Result: '*'
+        };
+
+        function escapePgnTag(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        }
+
+        /* =====================================================================
+         * PENYIMPANAN OTOMATIS LOCALSTORAGE
+         * ===================================================================== */
+        function saveState() {
+            try {
+                const payload = {
+                    rosterSubmitted,
+                    metadata,
+                    isFlipped,
+                    sanMoves: moveHistory.map(m => m.san)
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                // Abaikan jika penyimpanan lokal dibatasi browser
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const data = JSON.parse(raw);
+                if (!data || !data.metadata) return false;
+
+                metadata = {
+                    Event: data.metadata.Event || 'Club Match',
+                    Site: data.metadata.Site || 'Surabaya, East Java IDN',
+                    Date: data.metadata.Date || getTodayFormatted(),
+                    Round: data.metadata.Round || '1',
+                    White: data.metadata.White || '',
+                    Black: data.metadata.Black || '',
+                    Result: data.metadata.Result || '*'
+                };
+                isFlipped = Boolean(data.isFlipped);
+                rosterSubmitted = Boolean(data.rosterSubmitted);
+
+                liveGame.reset();
+                if (Array.isArray(data.sanMoves)) {
+                    for (const san of data.sanMoves) {
+                        const ok = liveGame.move(san);
+                        if (!ok) break;
+                    }
+                }
+                moveHistory = liveGame.history({ verbose: true });
+                viewPly = moveHistory.length;
+                return rosterSubmitted;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function clearSavedState() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (err) {
+                // Abaikan
+            }
+        }
+
+        /* =====================================================================
+         * SCREEN WAKE LOCK API (LAYAR TETAP MENYALA) & FULLSCREEN
+         * ===================================================================== */
+        if ('wakeLock' in navigator) {
+            document.getElementById('wakelock-container').classList.remove('hidden');
+        }
+
+        async function toggleWakeLock(enabled) {
+            if (!('wakeLock' in navigator)) return;
+            try {
+                if (enabled) {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeLockSentinel.addEventListener('release', () => {
+                        wakeLockSentinel = null;
+                    });
+                } else if (wakeLockSentinel) {
+                    await wakeLockSentinel.release();
+                    wakeLockSentinel = null;
+                }
+            } catch (err) {
+                document.getElementById('chk-wakelock').checked = false;
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            const chk = document.getElementById('chk-wakelock');
+            if (document.visibilityState === 'visible' && chk && chk.checked) {
+                toggleWakeLock(true);
+            }
+        });
+
+        function toggleFullscreen() {
+            const btn = document.getElementById('btn-fullscreen');
+            if (!document.fullscreenElement) {
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+            setTimeout(() => {
+                btn.textContent = document.fullscreenElement ? 'Keluar Layar Penuh' : 'Layar Penuh';
+            }, 150);
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            const btn = document.getElementById('btn-fullscreen');
+            btn.textContent = document.fullscreenElement ? 'Keluar Layar Penuh' : 'Layar Penuh';
+        });
+
+        /* =====================================================================
+         * HALAMAN 1: VALIDASI & SUBMIT FORM SEVEN TAG ROSTER
+         * ===================================================================== */
+        document.getElementById('roster-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            clearFormErrors();
+
+            const fields = [
+                { id: 'tag-event', err: 'err-event', key: 'Event', label: 'Event' },
+                { id: 'tag-site', err: 'err-site', key: 'Site', label: 'Site' },
+                { id: 'tag-date', err: 'err-date', key: 'Date', label: 'Date' },
+                { id: 'tag-round', err: 'err-round', key: 'Round', label: 'Round' },
+                { id: 'tag-white', err: 'err-white', key: 'White', label: 'White / Putih' },
+                { id: 'tag-black', err: 'err-black', key: 'Black', label: 'Black / Hitam' },
+                { id: 'tag-result', err: 'err-result', key: 'Result', label: 'Result / Hasil' }
+            ];
+
+            let valid = true;
+            const nextMeta = {};
+
+            for (const f of fields) {
+                const val = document.getElementById(f.id).value.trim();
+                if (!val) {
+                    showFormError(f.err, `${f.label} wajib diisi.`);
+                    valid = false;
+                    continue;
+                }
+                if (f.key === 'Date') {
+                    if (!/^\d{4}\.\d{2}\.\d{2}$/.test(val)) {
+                        showFormError(f.err, 'Format tanggal wajib YYYY.MM.DD (contoh: 2026.12.26).');
+                        valid = false;
+                        continue;
+                    }
+                }
+                nextMeta[f.key] = val;
+            }
+
+            if (!valid) return;
+
+            metadata = nextMeta;
+            rosterSubmitted = true;
+            saveState();
+
+            document.getElementById('page-form').classList.add('hidden');
+            document.getElementById('page-workspace').classList.remove('hidden');
+            updateAllUI();
+        });
+
+        function clearFormErrors() {
+            ['event', 'site', 'date', 'round', 'white', 'black', 'result'].forEach(k => {
+                const el = document.getElementById(`err-${k}`);
+                el.textContent = '';
+                el.classList.add('hidden');
+            });
+        }
+
+        function showFormError(errId, msg) {
+            const el = document.getElementById(errId);
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function openEditRoster() {
+            clearFormErrors();
+            document.getElementById('tag-event').value = metadata.Event;
+            document.getElementById('tag-site').value = metadata.Site;
+            document.getElementById('tag-date').value = metadata.Date;
+            document.getElementById('tag-round').value = metadata.Round;
+            document.getElementById('tag-white').value = metadata.White;
+            document.getElementById('tag-black').value = metadata.Black;
+            document.getElementById('tag-result').value = metadata.Result;
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+            document.getElementById('page-workspace').classList.add('hidden');
+            document.getElementById('page-form').classList.remove('hidden');
+        }
+
+        function cancelEditRoster() {
+            if (!rosterSubmitted) return;
+            document.getElementById('page-form').classList.add('hidden');
+            document.getElementById('page-workspace').classList.remove('hidden');
+        }
+
+        /* =====================================================================
+         * PAPAN CATUR & POINTER EVENTS (TAP-TO-MOVE + TOUCH DRAG-AND-DROP)
+         * ===================================================================== */
+        function getBoardStateAtPly(ply) {
+            const temp = new Chess();
+            for (let i = 0; i < ply && i < moveHistory.length; i++) {
+                temp.move(moveHistory[i].san);
+            }
+            return temp;
+        }
+
+        function setBoardMessage(msg) {
+            document.getElementById('board-message').textContent = msg || '';
+        }
+
+        function renderBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+
+            const displayGame = getBoardStateAtPly(viewPly);
+            const boardMatrix = displayGame.board();
+            const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+            const ranks = ['8', '7', '6', '5', '4', '3', '2', '1'];
+
+            const displayRanks = isFlipped ? [...ranks].reverse() : ranks;
+            const displayFiles = isFlipped ? [...files].reverse() : files;
+
+            const lastMove = (viewPly > 0 && moveHistory[viewPly - 1]) ? moveHistory[viewPly - 1] : null;
+
+            for (let rIdx = 0; rIdx < 8; rIdx++) {
+                const rankLabel = displayRanks[rIdx];
+                const rankNum = 8 - parseInt(rankLabel, 10);
+
+                for (let fIdx = 0; fIdx < 8; fIdx++) {
+                    const fileLabel = displayFiles[fIdx];
+                    const fileNum = files.indexOf(fileLabel);
+                    const sqName = `${fileLabel}${rankLabel}`;
+
+                    const isLight = (fileNum + rankNum) % 2 === 0;
+                    const sqEl = document.createElement('div');
+                    sqEl.className = `square ${isLight ? 'sq-light' : 'sq-dark'}`;
+                    sqEl.dataset.square = sqName;
+
+                    if (lastMove && (lastMove.from === sqName || lastMove.to === sqName)) {
+                        sqEl.classList.add('last-move');
+                    }
+                    if (selectedSquare === sqName && viewPly === moveHistory.length) {
+                        sqEl.classList.add('selected');
+                    }
+
+                    // Koordinat sudut dalam petak tepi
+                    if (fIdx === 0) {
+                        const rSpan = document.createElement('span');
+                        rSpan.className = 'coord-rank';
+                        rSpan.textContent = rankLabel;
+                        sqEl.appendChild(rSpan);
+                    }
+                    if (rIdx === 7) {
+                        const fSpan = document.createElement('span');
+                        fSpan.className = 'coord-file';
+                        fSpan.textContent = fileLabel;
+                        sqEl.appendChild(fSpan);
+                    }
+
+                    // Bidak vektor SVG
+                    const piece = boardMatrix[rankNum][fileNum];
+                    if (piece) {
+                        const key = `${piece.color}${piece.type.toUpperCase()}`;
+                        const pWrap = document.createElement('div');
+                        pWrap.className = 'piece-wrap';
+                        pWrap.dataset.piece = key;
+                        pWrap.innerHTML = PIECE_SVGS[key] || '';
+                        sqEl.appendChild(pWrap);
+                    }
+
+                    boardEl.appendChild(sqEl);
+                }
+            }
+        }
+
+        function getSquareFromPoint(clientX, clientY) {
+            const boardEl = document.getElementById('board');
+            const rect = boardEl.getBoundingClientRect();
+            if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+                return null;
+            }
+            const col = Math.floor(((clientX - rect.left) / rect.width) * 8);
+            const row = Math.floor(((clientY - rect.top) / rect.height) * 8);
+            if (col < 0 || col > 7 || row < 0 || row > 7) return null;
+
+            const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+            const ranks = ['8', '7', '6', '5', '4', '3', '2', '1'];
+            const file = isFlipped ? files[7 - col] : files[col];
+            const rank = isFlipped ? ranks[7 - row] : ranks[row];
+            return `${file}${rank}`;
+        }
+
+        const boardContainer = document.getElementById('board');
+        const dragGhost = document.getElementById('drag-ghost');
+
+        boardContainer.addEventListener('pointerdown', (e) => {
+            if (!rosterSubmitted) return;
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+            if (viewPly < moveHistory.length) {
+                setBoardMessage('Mode tinjauan. Tekan "Kembali ke Langkah Terakhir" atau >| untuk melanjutkan.');
+                return;
+            }
+
+            const sq = getSquareFromPoint(e.clientX, e.clientY);
+            if (!sq) return;
+
+            const piece = liveGame.get(sq);
+            const turn = liveGame.turn();
+
+            // Jika sudah ada petak terpilih dan user menekan petak tujuan berbeda (Tap-to-Move)
+            if (selectedSquare && selectedSquare !== sq && !(piece && piece.color === turn)) {
+                attemptMoveWithPromotionCheck(selectedSquare, sq);
+                return;
+            }
+
+            if (piece && piece.color === turn) {
+                pointerState.active = true;
+                pointerState.pointerId = e.pointerId;
+                pointerState.fromSq = sq;
+                pointerState.startX = e.clientX;
+                pointerState.startY = e.clientY;
+                pointerState.isDragging = false;
+                pointerState.pieceKey = `${piece.color}${piece.type.toUpperCase()}`;
+
+                try {
+                    boardContainer.setPointerCapture(e.pointerId);
+                } catch (err) { /* abaikan */ }
+
+                selectedSquare = sq;
+                setBoardMessage('');
+                renderBoard();
+            } else {
+                selectedSquare = null;
+                setBoardMessage('');
+                renderBoard();
+            }
+        });
+
+        boardContainer.addEventListener('pointermove', (e) => {
+            if (!pointerState.active || e.pointerId !== pointerState.pointerId) return;
+
+            const dx = e.clientX - pointerState.startX;
+            const dy = e.clientY - pointerState.startY;
+            if (!pointerState.isDragging && Math.hypot(dx, dy) > 8) {
+                pointerState.isDragging = true;
+                const boardRect = boardContainer.getBoundingClientRect();
+                const sqSize = boardRect.width / 8;
+                dragGhost.style.width = `${sqSize * 0.95}px`;
+                dragGhost.style.height = `${sqSize * 0.95}px`;
+                dragGhost.innerHTML = PIECE_SVGS[pointerState.pieceKey] || '';
+                dragGhost.classList.remove('hidden');
+
+                const originSq = boardContainer.querySelector(`[data-square="${pointerState.fromSq}"] .piece-wrap`);
+                if (originSq) originSq.classList.add('dragging-origin');
+            }
+
+            if (pointerState.isDragging) {
+                dragGhost.style.left = `${e.clientX}px`;
+                dragGhost.style.top = `${e.clientY}px`;
+            }
+        });
+
+        function finishPointer(e) {
+            if (!pointerState.active || e.pointerId !== pointerState.pointerId) return;
+
+            const wasDragging = pointerState.isDragging;
+            const fromSq = pointerState.fromSq;
+
+            pointerState.active = false;
+            pointerState.pointerId = null;
+            pointerState.fromSq = null;
+            pointerState.isDragging = false;
+            pointerState.pieceKey = null;
+
+            dragGhost.classList.add('hidden');
+            dragGhost.innerHTML = '';
+
+            const originSq = boardContainer.querySelector(`[data-square="${fromSq}"] .piece-wrap`);
+            if (originSq) originSq.classList.remove('dragging-origin');
+
+            if (wasDragging) {
+                const targetSq = getSquareFromPoint(e.clientX, e.clientY);
+                if (targetSq && targetSq !== fromSq) {
+                    attemptMoveWithPromotionCheck(fromSq, targetSq);
+                } else {
+                    renderBoard();
+                }
+            }
+        }
+
+        boardContainer.addEventListener('pointerup', finishPointer);
+        boardContainer.addEventListener('pointercancel', finishPointer);
+
+        function attemptMoveWithPromotionCheck(from, to) {
+            if (viewPly < moveHistory.length) {
+                setBoardMessage('Sedang meninjau langkah lama. Tekan >| untuk kembali ke posisi terbaru.');
+                return;
+            }
+
+            const sourcePiece = liveGame.get(from);
+            if (!sourcePiece || sourcePiece.color !== liveGame.turn()) {
+                selectedSquare = null;
+                renderBoard();
+                return;
+            }
+
+            if (sourcePiece.type === 'p') {
+                const targetRank = to[1];
+                const isPromo = (sourcePiece.color === 'w' && targetRank === '8') || (sourcePiece.color === 'b' && targetRank === '1');
+                if (isPromo) {
+                    const testGame = new Chess(liveGame.fen());
+                    if (testGame.move({ from, to, promotion: 'q' })) {
+                        openPromotionModal(from, to, sourcePiece.color);
+                        return;
+                    }
+                }
+            }
+
+            executeMove(from, to);
+        }
+
+        function executeMove(from, to, promotion) {
+            const payload = { from, to };
+            if (promotion) payload.promotion = promotion;
+
+            const move = liveGame.move(payload);
+            if (!move) {
+                setBoardMessage('Langkah tidak legal.');
+                renderBoard();
+                return;
+            }
+
+            selectedSquare = null;
+            setBoardMessage('');
+            moveHistory = liveGame.history({ verbose: true });
+            viewPly = moveHistory.length;
+
+            if (liveGame.in_checkmate()) {
+                metadata.Result = liveGame.turn() === 'w' ? '0-1' : '1-0';
+            } else if (liveGame.in_stalemate() || liveGame.in_draw()) {
+                metadata.Result = '1/2-1/2';
+            }
+
+            saveState();
+            updateAllUI();
+        }
+
+        /* =====================================================================
+         * DIALOG PROMOSI PION
+         * ===================================================================== */
+        function openPromotionModal(from, to, color) {
+            pendingPromotion = { from, to };
+            const container = document.getElementById('promotion-choices');
+            container.innerHTML = '';
+
+            ['q', 'r', 'b', 'n'].forEach(type => {
+                const key = `${color}${type.toUpperCase()}`;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn promo-btn';
+                btn.innerHTML = PIECE_SVGS[key];
+                btn.onclick = () => {
+                    const p = pendingPromotion;
+                    pendingPromotion = null;
+                    document.getElementById('promotion-modal').classList.add('hidden');
+                    if (p) executeMove(p.from, p.to, type);
+                };
+                container.appendChild(btn);
+            });
+
+            document.getElementById('promotion-modal').classList.remove('hidden');
+        }
+
+        function cancelPromotion() {
+            pendingPromotion = null;
+            selectedSquare = null;
+            document.getElementById('promotion-modal').classList.add('hidden');
+            renderBoard();
+        }
+
+        /* =====================================================================
+         * TOMBOL HASIL CEPAT, KONTROL & NAVIGASI
+         * ===================================================================== */
+        function setGameResult(resultValue) {
+            metadata.Result = resultValue;
+            saveState();
+            updateAllUI();
+        }
+
+        function updateResultButtons() {
+            document.getElementById('res-btn-white').classList.toggle('active', metadata.Result === '1-0');
+            document.getElementById('res-btn-draw').classList.toggle('active', metadata.Result === '1/2-1/2');
+            document.getElementById('res-btn-black').classList.toggle('active', metadata.Result === '0-1');
+            document.getElementById('res-btn-ongoing').classList.toggle('active', metadata.Result === '*');
+        }
+
+        function flipBoard() {
+            isFlipped = !isFlipped;
+            saveState();
+            updateAllUI();
+        }
+
+        function undoLastMove() {
+            if (moveHistory.length === 0) return;
+            liveGame.undo();
+            selectedSquare = null;
+            setBoardMessage('');
+            moveHistory = liveGame.history({ verbose: true });
+            viewPly = moveHistory.length;
+            saveState();
+            updateAllUI();
+        }
+
+        function goToPly(targetPly) {
+            viewPly = Math.max(0, Math.min(moveHistory.length, targetPly));
+            selectedSquare = null;
+            setBoardMessage('');
+            updateAllUI();
+        }
+
+        /* =====================================================================
+         * LEMBAR SKOR & GENERATOR PGN
+         * ===================================================================== */
+        function renderScoresheet() {
+            const tbody = document.getElementById('scoresheet-body');
+            tbody.innerHTML = '';
+
+            if (moveHistory.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:14px; color:#666666; font-family:Arial,sans-serif;">Belum ada langkah.</td></tr>';
+                return;
+            }
+
+            for (let i = 0; i < moveHistory.length; i += 2) {
+                const moveNo = Math.floor(i / 2) + 1;
+                const wMove = moveHistory[i];
+                const bMove = moveHistory[i + 1];
+                const wPly = i + 1;
+                const bPly = i + 2;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color:#666666;">${moveNo}.</td>
+                    <td><span class="move-link ${viewPly === wPly ? 'active-ply' : ''}" onclick="goToPly(${wPly})">${wMove.san}</span></td>
+                    <td>${bMove ? `<span class="move-link ${viewPly === bPly ? 'active-ply' : ''}" onclick="goToPly(${bPly})">${bMove.san}</span>` : ''}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            if (viewPly === moveHistory.length) {
+                const scroller = document.getElementById('scoresheet-scroll');
+                scroller.scrollTop = scroller.scrollHeight;
+            }
+        }
+
+        function buildPGN() {
+            const headers = [
+                `[Event "${escapePgnTag(metadata.Event)}"]`,
+                `[Site "${escapePgnTag(metadata.Site)}"]`,
+                `[Date "${escapePgnTag(metadata.Date)}"]`,
+                `[Round "${escapePgnTag(metadata.Round)}"]`,
+                `[White "${escapePgnTag(metadata.White)}"]`,
+                `[Black "${escapePgnTag(metadata.Black)}"]`,
+                `[Result "${escapePgnTag(metadata.Result)}"]`
+            ];
+
+            const tokens = [];
+            for (let i = 0; i < moveHistory.length; i += 2) {
+                const no = Math.floor(i / 2) + 1;
+                const wSan = moveHistory[i].san;
+                const bSan = moveHistory[i + 1] ? ` ${moveHistory[i + 1].san}` : '';
+                tokens.push(`${no}. ${wSan}${bSan}`);
+            }
+
+            const movetext = tokens.length > 0 ? `${tokens.join(' ')} ${metadata.Result}` : metadata.Result;
+            return `${headers.join('\n')}\n\n${movetext}`;
+        }
+
+        function updateAllUI() {
+            // Nama pemain di atas/bawah papan sesuai orientasi
+            if (isFlipped) {
+                document.getElementById('player-top-name').textContent = metadata.White;
+                document.getElementById('player-top-side').textContent = 'Putih';
+                document.getElementById('player-bottom-name').textContent = metadata.Black;
+                document.getElementById('player-bottom-side').textContent = 'Hitam';
+            } else {
+                document.getElementById('player-top-name').textContent = metadata.Black;
+                document.getElementById('player-top-side').textContent = 'Hitam';
+                document.getElementById('player-bottom-name').textContent = metadata.White;
+                document.getElementById('player-bottom-side').textContent = 'Putih';
+            }
+
+            document.getElementById('info-meta').textContent = `${metadata.Event} | ${metadata.Site} | ${metadata.Date} | Babak ${metadata.Round}`;
+
+            const turnEl = document.getElementById('status-turn');
+            const returnBar = document.getElementById('return-latest-bar');
+
+            if (viewPly < moveHistory.length) {
+                turnEl.innerHTML = `<strong>Tinjauan: langkah ${viewPly}/${moveHistory.length}</strong>`;
+                returnBar.classList.remove('hidden');
+            } else {
+                returnBar.classList.add('hidden');
+                if (liveGame.in_checkmate()) {
+                    const winner = liveGame.turn() === 'w' ? 'Hitam' : 'Putih';
+                    turnEl.innerHTML = `<strong>Skakmat (${winner} menang)</strong>`;
+                } else if (liveGame.in_stalemate()) {
+                    turnEl.innerHTML = '<strong>Pat / Stalemate (Remis)</strong>';
+                } else if (liveGame.in_draw()) {
+                    turnEl.innerHTML = '<strong>Remis Otomatis</strong>';
+                } else {
+                    const g = liveGame.turn() === 'w' ? 'Putih' : 'Hitam';
+                    const checkText = liveGame.in_check() ? ' (Skak)' : '';
+                    turnEl.innerHTML = `<strong>Giliran: ${g}${checkText}</strong>`;
+                }
+            }
+
+            document.getElementById('status-result-badge').innerHTML = `<strong>Hasil: ${metadata.Result}</strong>`;
+
+            document.getElementById('btn-undo').disabled = moveHistory.length === 0;
+            document.getElementById('nav-first').disabled = viewPly === 0;
+            document.getElementById('nav-prev').disabled = viewPly === 0;
+            document.getElementById('nav-next').disabled = viewPly === moveHistory.length;
+            document.getElementById('nav-last').disabled = viewPly === moveHistory.length;
+
+            updateResultButtons();
+            renderBoard();
+            renderScoresheet();
+            document.getElementById('pgn-output').value = buildPGN();
+        }
+
+        /* =====================================================================
+         * SALIN PGN, UNDUH .PGN & PARTAI BARU
+         * ===================================================================== */
+        function copyPGN() {
+            const pgnText = document.getElementById('pgn-output').value;
+            const btn = document.getElementById('btn-copy-pgn');
+
+            const markDone = () => {
+                btn.textContent = 'Tersalin!';
+                setTimeout(() => { btn.textContent = 'Salin PGN'; }, 1800);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(pgnText).then(markDone).catch(() => {
+                    fallbackCopyText(pgnText, markDone);
+                });
+            } else {
+                fallbackCopyText(pgnText, markDone);
+            }
+        }
+
+        function fallbackCopyText(text, onSuccess) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                onSuccess();
+            } catch (err) {
+                setBoardMessage('Gagal menyalin otomatis. Silakan salin manual dari kotak PGN.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function sanitizeFilePart(str) {
+            return String(str || 'Player').replace(/[^a-zA-Z0-9_-]/g, '');
+        }
+
+        function downloadPGN() {
+            const pgnText = buildPGN();
+            const w = sanitizeFilePart(metadata.White) || 'White';
+            const b = sanitizeFilePart(metadata.Black) || 'Black';
+            const d = String(metadata.Date || getTodayFormatted());
+            const filename = `${d}_${w}_vs_${b}.pgn`;
+
+            const blob = new Blob([pgnText], { type: 'application/x-chess-pgn;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function openNewGameModal() {
+            document.getElementById('newgame-modal').classList.remove('hidden');
+        }
+
+        function closeNewGameModal() {
+            document.getElementById('newgame-modal').classList.add('hidden');
+        }
+
+        function confirmNewGame() {
+            closeNewGameModal();
+            clearSavedState();
+            liveGame.reset();
+            moveHistory = [];
+            viewPly = 0;
+            selectedSquare = null;
+            pendingPromotion = null;
+            rosterSubmitted = false;
+            metadata = {
+                Event: 'Club Match',
+                Site: 'Surabaya, East Java IDN',
+                Date: getTodayFormatted(),
+                Round: '1',
+                White: '',
+                Black: '',
+                Result: '*'
+            };
+            document.getElementById('tag-event').value = metadata.Event;
+            document.getElementById('tag-site').value = metadata.Site;
+            document.getElementById('tag-date').value = metadata.Date;
+            document.getElementById('tag-round').value = metadata.Round;
+            document.getElementById('tag-white').value = '';
+            document.getElementById('tag-black').value = '';
+            document.getElementById('tag-result').value = '*';
+            setBoardMessage('');
+            clearFormErrors();
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+
+            document.getElementById('page-workspace').classList.add('hidden');
+            document.getElementById('page-form').classList.remove('hidden');
+        }
+
+        /* =====================================================================
+         * INISIALISASI AWAL (MUAT DARI LOCALSTORAGE JIKA ADA)
+         * ===================================================================== */
+        (function init() {
+            document.getElementById('tag-date').value = getTodayFormatted();
+            const restored = loadState();
+            if (restored) {
+                document.getElementById('page-form').classList.add('hidden');
+                document.getElementById('page-workspace').classList.remove('hidden');
+                updateAllUI();
+            }
+        })();
+    </script>
+</body>
+</html>
